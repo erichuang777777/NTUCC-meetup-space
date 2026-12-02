@@ -188,7 +188,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-0000000000b4',true);
 do $$declare j jsonb;begin
  j:=get_help_request((select id from ids where name='a'));
- if jsonb_array_length(j->'responses')<>2 or j->'responses'->0->>'responder_name'<>'Strong S' then raise exception 'responses missing/with names: %',j;end if;
+ -- Both rows are inserted in one transaction, so created_at ties: compare the set of names, not their order.
+ if jsonb_array_length(j->'responses')<>2 or (select array_agg(r->>'responder_name' order by r->>'responder_name') from jsonb_array_elements(j->'responses') r)<>array['Responder P','Strong S'] then raise exception 'responses missing/with names: %',j;end if;
  if (select response_count from list_help_requests() where id=(select id from ids where name='a'))<>2 then raise exception 'response_count';end if;
 end$$;
 
