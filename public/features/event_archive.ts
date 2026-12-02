@@ -159,6 +159,92 @@ async function renderAdmin(box: HTMLElement, ctx: FeatureCtx) {
       );
   });
 }
+// searchable multi-select of public spaces (event_archive_space_options); selected ids stay listed even when they are no longer public
+function spacePicker(
+  host: HTMLElement,
+  ctx: FeatureCtx,
+  eventId: string,
+  initial: string[],
+) {
+  const { esc } = ctx;
+  const MAX = 20;
+  const selected = new Map<string, string | null>(
+    initial.map((i) => [i, null]),
+  );
+  const known = new Map<string, any>();
+  const selBox = host.querySelector<HTMLElement>("[data-selected]")!;
+  const optBox = host.querySelector<HTMLElement>("[data-options]")!;
+  const input = host.querySelector<HTMLInputElement>("[data-pq]")!;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const drawSelected = () => {
+    selBox.innerHTML = selected.size
+      ? [...selected.keys()]
+          .map((id) => {
+            const o = known.get(id);
+            return `<span class="ea-chip${o ? "" : " ea-unavailable"}">${o ? esc(o.title) : `展示 …${esc(id.slice(-6))}（目前不在公開清單，可能已非公開）`}<button type="button" class="ghost" data-remove="${esc(id)}" aria-label="移除">×</button></span>`;
+          })
+          .join("")
+      : `<span class="sub">尚未選擇</span>`;
+    selBox.querySelectorAll<HTMLElement>("[data-remove]").forEach((b) => {
+      b.onclick = () => {
+        selected.delete(b.dataset.remove!);
+        drawSelected();
+        void drawOptions();
+      };
+    });
+  };
+  let rows: any[] = [];
+  const drawOptions = async () => {
+    optBox.innerHTML = rows.length
+      ? rows
+          .map(
+            (o) =>
+              `<label class="ea-option"><input type="checkbox" value="${esc(o.id)}"${selected.has(o.id) ? " checked" : ""}> <strong>${esc(o.title)}</strong> <span class="sub">${esc(o.category_tag)} · ${esc(o.owner_name)}${o.speaker_match ? " · 本活動講者" : ""}</span></label>`,
+          )
+          .join("")
+      : `<p class="empty">沒有符合的公開展示</p>`;
+    optBox
+      .querySelectorAll<HTMLInputElement>("input[type=checkbox]")
+      .forEach((c) => {
+        c.onchange = () => {
+          if (c.checked) {
+            if (selected.size >= MAX) {
+              c.checked = false;
+              ctx.toast(`相關展示至多 ${MAX} 個`);
+              return;
+            }
+            selected.set(c.value, null);
+          } else selected.delete(c.value);
+          drawSelected();
+        };
+      });
+  };
+  const load = async () => {
+    rows = await rpc(ctx, "event_archive_space_options", {
+      p_event: eventId,
+      p_query: input.value.trim() || null,
+      p_limit: 20,
+    });
+    rows.forEach((o) => known.set(o.id, o));
+    drawSelected();
+    await drawOptions();
+  };
+  input.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void ctx.run(load), 300);
+  };
+  void ctx.run(load);
+  drawSelected();
+  return {
+    ids: () => [...selected.keys()],
+    set: (ids: string[]) => {
+      selected.clear();
+      ids.slice(0, MAX).forEach((i) => selected.set(i, null));
+      drawSelected();
+      void drawOptions();
+    },
+  };
+}
 function editor(
   box: HTMLElement,
   ctx: FeatureCtx,
@@ -171,13 +257,17 @@ function editor(
    <label>摘要（3000 字內）<textarea name="summary" rows="4" maxlength="3000">${esc(e.summary ?? "")}</textarea></label>
    <label>亮點（每行一則，至多 10 則）<textarea name="highlights" rows="5">${esc((e.highlights ?? []).join("\n"))}</textarea></label>
    <label>投影片連結（每行：標題 | https://網址，至多 20 筆）<textarea name="slides" rows="4">${esc((e.slides_links ?? []).map((l: any) => `${l.title} | ${l.url}`).join("\n"))}</textarea></label>
-   <label>相關展示 ID（每行一個公開展示，至多 20 個）<textarea name="spaces" rows="3">${esc((e.related_space_ids ?? []).join("\n"))}</textarea></label>
+   <div class="ea-picker" data-picker><div class="sub">相關展示（搜尋公開展示後勾選，至多 20 個；本活動講者的展示優先列出）</div>
+    <div class="ea-selected" data-selected></div>
+    <input type="search" maxlength="60" placeholder="搜尋展示標題" aria-label="搜尋展示標題" data-pq>
+    <div class="ea-options" data-options></div></div>
    <div class="ea-row"><button type="button" class="ghost" data-draft>自動產生草稿</button>
    <button type="button" data-save="0">儲存草稿</button><button type="button" data-save="1" class="secondary">儲存並發布</button>
    ${e.published ? `<button type="button" data-save="unpublish" class="ghost">取消發布</button>` : ""}</div></form>`;
   const form = host.querySelector<HTMLFormElement>("form")!;
   const field = (n: string) =>
     form.elements.namedItem(n) as HTMLTextAreaElement;
+  const picker = spacePicker(host, ctx, e.event_id, e.related_space_ids ?? []);
   host.querySelector<HTMLElement>("[data-draft]")!.onclick = () =>
     void ctx.run(async () => {
       const d = await rpc(ctx, "generate_event_archive_draft", {
@@ -185,7 +275,7 @@ function editor(
       });
       if (!field("summary").value.trim()) field("summary").value = d.summary;
       field("highlights").value = d.highlights.join("\n");
-      field("spaces").value = d.related_space_ids.join("\n");
+      picker.set(d.related_space_ids);
       ctx.toast("已帶入草稿，請檢查後再儲存");
     });
   form.onsubmit = (ev) => ev.preventDefault();
@@ -210,7 +300,7 @@ function editor(
           p_summary: r.payload.summary,
           p_highlights: r.payload.highlights,
           p_slides: r.payload.slides_links,
-          p_related: lines(field("spaces").value),
+          p_related: picker.ids(),
           p_publish: mode === "1",
         });
         ctx.toast(
