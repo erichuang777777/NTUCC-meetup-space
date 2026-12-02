@@ -1,0 +1,25 @@
+.cf-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+.cf-secret {
+  border-color: #d97706;
+}
+.cf-secret input {
+  width: 100%;
+  font-family: monospace;
+  font-size: 0.8rem;
+}
+.cf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.cf-link {
+  font-size: 0.9rem;
+}

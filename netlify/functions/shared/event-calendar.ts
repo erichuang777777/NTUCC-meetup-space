@@ -10,19 +10,19 @@ export type CalendarEvent = {
   sequence?: number;
   agenda?: Array<{ time: string; title: string; speaker?: string }>;
 };
-const escape = (s: string) =>
+export const escape = (s: string) =>
   s
     .replace(/\\/g, "\\\\")
     .replace(/\r\n|\r|\n/g, "\\n")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,");
-const stamp = (s: string) =>
+export const stamp = (s: string) =>
   new Date(s)
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}/, "");
 // RFC 5545 line folding: at most 75 UTF-8 octets, never split a code point.
-function fold(line: string) {
+export function fold(line: string) {
   let out = "",
     length = 0;
   for (const c of line) {

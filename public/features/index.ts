@@ -18,3 +18,4 @@ import "./admin_dashboard";
 import "./email_notifications";
 import "./event_archive";
 import "./bookmarks";
+import "./calendar_feed";
