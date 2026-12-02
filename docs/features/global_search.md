@@ -16,3 +16,8 @@ Migration: `supabase/migrations/025_global_search.sql`（需 001–023；於 sch
 ## 部署
 
 依序執行 025，於管理後台開啟 `global_search`。關閉 flag 不刪資料。無新增 Netlify function 或 redirect。
+
+## M1 polish (migration 034)
+- 錯字容錯：某來源 ILIKE 子字串無任何命中時，改用 `word_similarity(查詢, 文字) >= 0.4`（英文 6 字以上單字容許 1–2 個錯字；中文需約 5 字以上的詞組才有足夠 trigram，3 字詞無法模糊比對）。可見性條件於每個來源只定義一次，子字串與模糊路徑共用；模糊結果分數低於所有子字串結果（子字串 +2）；每來源仍最多 200 筆。
+- 新增來源 `archive`：已發布的活動回顧（旗標 `event_archive` 關閉時不出現），標題為「活動標題「活動回顧」」，連結 `#event_archive`。
+- `event_archive_space_options(p_event, p_query, p_limit)`：管理員專用，回傳公開且未隱藏的展示（本活動已排程講者的展示優先），供活動回顧管理介面的展示選擇器使用。

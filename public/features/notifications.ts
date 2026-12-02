@@ -17,6 +17,8 @@ export const NOTIFICATION_TYPES: { type: string; label: string }[] = [
   { type: "waitlist_promoted", label: "活動候補遞補成功" },
   { type: "talk_proposal_reviewed", label: "投稿審核結果" },
   { type: "hosted_event_reviewed", label: "發起活動審核結果" },
+  { type: "help_request_match", label: "有人需要我的專長" },
+  { type: "help_response", label: "我的求助有新回覆" },
 ];
 
 type Row = {

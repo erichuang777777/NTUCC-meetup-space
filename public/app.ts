@@ -16,6 +16,7 @@ import {
 } from "./feature-registry";
 import "./features/index";
 import { reportAttrs } from "./features/content_reports";
+import { bookmarkAttrs } from "./features/bookmarks";
 import { decoratePainPoints } from "./features/talk_proposals";
 const inviteFragment = location.hash.match(
   /^#invite=(ntucc_inv_[a-f0-9]{64})$/,
@@ -644,7 +645,7 @@ function slotLabel(s: any) {
   return `${fmt(start)}–${fmt(start + 10)}`;
 }
 function card(s: any, i: number) {
-  return `<article class="card"${reportAttrs("space", s.id, s.owner_id)}><button class="project-cover project-open" data-open="${esc(s.id)}" aria-label="查看專案：${esc(s.title)}"><div class="cover-image"><img ${s.has_cover ? `data-space-cover="${esc(s.id)}"` : ""} src="${esc(coverFor(s, i))}" alt="${esc(s.title)}的專案封面" loading="lazy" width="800" height="520">${s.has_cover || s.cover_image ? "" : '<span class="cover-caption">示意圖</span>'}</div><div class="card-body"><h3>${esc(s.title)}</h3><div class="project-meta"><span>${s.category_tag === "踩坑避雷" ? "踩坑避雷" : "實戰展示"}</span><span>♡ ${s.votes}</span></div></div></button></article>`;
+  return `<article class="card"${reportAttrs("space", s.id, s.owner_id)}${bookmarkAttrs("space", s.id)}><button class="project-cover project-open" data-open="${esc(s.id)}" aria-label="查看專案：${esc(s.title)}"><div class="cover-image"><img ${s.has_cover ? `data-space-cover="${esc(s.id)}"` : ""} src="${esc(coverFor(s, i))}" alt="${esc(s.title)}的專案封面" loading="lazy" width="800" height="520">${s.has_cover || s.cover_image ? "" : '<span class="cover-caption">示意圖</span>'}</div><div class="card-body"><h3>${esc(s.title)}</h3><div class="project-meta"><span>${s.category_tag === "踩坑避雷" ? "踩坑避雷" : "實戰展示"}</span><span>♡ ${s.votes}</span></div></div></button></article>`;
 }
 async function openSpace(id: string, threadId?: string, push = true) {
   currentSpace =
@@ -687,7 +688,7 @@ async function renderProject() {
   const s = currentSpace;
   if (!s) return;
   $("#view").innerHTML =
-    `<button id="back-discover" class="text-button">← 返回專案探索</button><header class="project-heading"><img src="${esc(coverFor(s))}" alt="${esc(s.title)}的封面" width="800" height="520"><h1>${esc(s.title)}</h1><details class="action-menu"><summary aria-label="專案選項">⋯</summary><div class="menu-items"><button id="project">▶ 全螢幕投影</button>${user?.id !== s.owner_id ? '<button id="contact-owner">聯絡分享者</button>' : ""}<button id="space-vote">♡ 我想聽 · ${s.votes}</button>${user?.id === s.owner_id ? '<button id="edit-current">編輯專案</button>' : ""}</div></details></header><div class="project-folds"><details id="project-info"><summary>專案資訊</summary>${s.slot_order != null && s.session_id === activeSession?.id ? `<p class="muted">${slotLabel(s)}</p>` : ""}<p class="thread-body">${esc(s.summary)}</p>${(s.reference_links ?? []).map(safeLink).join("")}<details class="vibe-options"><summary>共鳴</summary><div class="actions">${vibeButtons()}</div></details></details>${s.visibility === "public" ? `<details id="project-qa"><summary>講者 Q&A</summary><div id="questions"></div><form id="question-form"><label><span class="sr-only">提問</span><textarea name="question_text" required maxlength="2000" placeholder="想請教講者什麼？"></textarea></label><div class="row"><label class="check"><input name="is_anonymous" type="checkbox">匿名</label><button>送出提問</button></div></form></details>` : ""}</div><section id="project-content" aria-label="專案討論"></section>`;
+    `<button id="back-discover" class="text-button">← 返回專案探索</button><header class="project-heading"${bookmarkAttrs("space", s.id)}><img src="${esc(coverFor(s))}" alt="${esc(s.title)}的封面" width="800" height="520"><h1>${esc(s.title)}</h1><details class="action-menu"><summary aria-label="專案選項">⋯</summary><div class="menu-items"><button id="project">▶ 全螢幕投影</button>${user?.id !== s.owner_id ? '<button id="contact-owner">聯絡分享者</button>' : ""}<button id="space-vote">♡ 我想聽 · ${s.votes}</button>${user?.id === s.owner_id ? '<button id="edit-current">編輯專案</button>' : ""}</div></details></header><div class="project-folds"><details id="project-info"><summary>專案資訊</summary>${s.slot_order != null && s.session_id === activeSession?.id ? `<p class="muted">${slotLabel(s)}</p>` : ""}<p class="thread-body">${esc(s.summary)}</p>${(s.reference_links ?? []).map(safeLink).join("")}<details class="vibe-options"><summary>共鳴</summary><div class="actions">${vibeButtons()}</div></details></details>${s.visibility === "public" ? `<details id="project-qa"><summary>講者 Q&A</summary><div id="questions"></div><form id="question-form"><label><span class="sr-only">提問</span><textarea name="question_text" required maxlength="2000" placeholder="想請教講者什麼？"></textarea></label><div class="row"><label class="check"><input name="is_anonymous" type="checkbox">匿名</label><button>送出提問</button></div></form></details>` : ""}</div><section id="project-content" aria-label="專案討論"></section>`;
   if (s.has_cover && !s.cover_image)
     void loadSpaceCover(s).then((url) => {
       const img = $<HTMLImageElement>(".project-heading>img");
@@ -1136,7 +1137,7 @@ function painView() {
       "這個困擾，你也有嗎？",
       "記錄那些重複、耗時的小事。你的日常痛點，也許就是下一個改善的起點。",
     ) +
-    `<div class="row"><input id="pain-search" class="search" placeholder="搜尋痛點或科別…" value="${esc(search)}"><button id="add-pain">＋ 痛點</button></div>${list.map((p) => `<article class="pain-item"${reportAttrs("pain_point", p.id, p.proposer_id)}><div class="row"><div><h3>${esc(p.title)}</h3><span class="muted">${esc(p.department || "跨職類")}</span></div><button data-pain-vote="${p.id}" class="text-button" aria-label="我也有這個困擾">＋ ${p.upvotes}</button></div><details><summary>內容</summary><p class="detail-summary">${esc(p.scenario)}</p><p class="sub">${esc(p.time_cost || "")}<br>${esc(p.ideal_outcome || "")}</p></details></article>`).join("") || '<div class="empty">目前沒有痛點</div>'}`;
+    `<div class="row"><input id="pain-search" class="search" placeholder="搜尋痛點或科別…" value="${esc(search)}"><button id="add-pain">＋ 痛點</button></div>${list.map((p) => `<article class="pain-item"${reportAttrs("pain_point", p.id, p.proposer_id)}${bookmarkAttrs("pain_point", p.id)}><div class="row"><div><h3>${esc(p.title)}</h3><span class="muted">${esc(p.department || "跨職類")}</span></div><button data-pain-vote="${p.id}" class="text-button" aria-label="我也有這個困擾">＋ ${p.upvotes}</button></div><details><summary>內容</summary><p class="detail-summary">${esc(p.scenario)}</p><p class="sub">${esc(p.time_cost || "")}<br>${esc(p.ideal_outcome || "")}</p></details></article>`).join("") || '<div class="empty">目前沒有痛點</div>'}`;
   $("#add-pain").onclick = () => {
     if (requireMember()) painForm();
   };
