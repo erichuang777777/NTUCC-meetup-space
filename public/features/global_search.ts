@@ -9,6 +9,7 @@ const TYPES: { type: string; label: string }[] = [
   { type: "reply", label: "回覆" },
   { type: "pain_point", label: "痛點" },
   { type: "talk", label: "投稿" },
+  { type: "archive", label: "活動回顧" },
   { type: "member", label: "同仁" },
 ];
 const label = (t: string) => TYPES.find((x) => x.type === t)?.label ?? t;
