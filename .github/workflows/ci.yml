@@ -102,6 +102,8 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/bookmarks.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/031_calendar_feed.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/calendar_feed.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/032_help_requests.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/help_requests.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/033_audit_log_viewer.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/audit_log_viewer.sql
           PGHOST=localhost PGUSER=postgres PGDATABASE=postgres bash tests/registration-completion-concurrency.sh
