@@ -67,6 +67,14 @@ from = "/api/v1/talk-proposals"
 to = "/.netlify/functions/talk-proposals-api"
 status = 200
 [[redirects]]
+from = "/api/v1/help-requests/*"
+to = "/.netlify/functions/help-requests-api/:splat"
+status = 200
+[[redirects]]
+from = "/api/v1/help-requests"
+to = "/.netlify/functions/help-requests-api"
+status = 200
+[[redirects]]
 from = "/api/*"
 to = "/.netlify/functions/:splat"
 status = 200

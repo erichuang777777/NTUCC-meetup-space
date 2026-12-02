@@ -17,3 +17,4 @@ import "./global_search";
 import "./admin_dashboard";
 import "./email_notifications";
 import "./event_archive";
+import "./help_requests";

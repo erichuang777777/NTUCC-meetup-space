@@ -2,7 +2,14 @@ import { registerFeature, type FeatureCtx } from "../feature-registry";
 import { isEnabled } from "../features";
 import "./content_reports.css";
 
-export type ReportTarget = "thread" | "reply" | "qa" | "pain_point" | "space";
+export type ReportTarget =
+  | "thread"
+  | "reply"
+  | "qa"
+  | "pain_point"
+  | "space"
+  | "help_request"
+  | "help_response";
 
 const TYPE_LABEL: Record<string, string> = {
   thread: "討論主題",
@@ -10,6 +17,8 @@ const TYPE_LABEL: Record<string, string> = {
   qa: "問答",
   pain_point: "痛點",
   space: "展示",
+  help_request: "求助",
+  help_response: "求助回覆",
 };
 const REASONS: [string, string][] = [
   ["pii", "含有個資或病人資訊"],
