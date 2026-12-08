@@ -80,7 +80,7 @@ test("public event API is allowlisted; verified external users can act only for 
         tokenExists ? { user_id: U, expires_at: "2099-01-01", id: E } : null,
       );
     if (url.pathname === "/rest/v1/public_events")
-      return send(url.searchParams.has("id") ? (admin ? { id: E } : null) : []);
+      return send(url.searchParams.has("id") ? (admin || url.searchParams.get("select") === "id" && url.searchParams.has("audience") ? { id: E } : null) : []);
     if (url.pathname === "/rest/v1/public_announcements") return send([]);
     if (url.pathname === "/rest/v1/event_registrations") {
       if (req.method === "HEAD") {

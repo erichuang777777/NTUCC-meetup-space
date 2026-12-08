@@ -151,20 +151,16 @@ export default async function handler(req: Request, context?: { ip?: string }) {
           .strict()
           .parse(await body(req));
         await limited(actor.id, "public_event_manage", 30);
-        return json(
-          checked(
-            await client
+        let target = client
               .from(
                 input.kind === "event"
                   ? "public_events"
                   : "public_announcements",
               )
               .update({ is_published: false })
-              .eq("id", input.id)
-              .select("id")
-              .single(),
-          ),
-        );
+              .eq("id", input.id);
+        if (input.kind === "event") target = target.neq("audience", "portal");
+        return json(checked(await target.select("id").single()));
       }
       if (child === "staff") {
         const input = z
@@ -173,6 +169,8 @@ export default async function handler(req: Request, context?: { ip?: string }) {
           .parse(await body(req));
         if (!["POST", "DELETE"].includes(req.method))
           throw new HttpError(405, "METHOD_NOT_ALLOWED");
+        const staffEvent = checked(await client.from("public_events").select("id").eq("id", input.event_id).neq("audience", "portal").maybeSingle());
+        if (!staffEvent) throw new HttpError(404, "NOT_FOUND");
         const profile = checked(
           await client
             .from("profiles")
@@ -210,6 +208,7 @@ export default async function handler(req: Request, context?: { ip?: string }) {
             .from("public_events")
             .select("id")
             .eq("id", child)
+            .neq("audience", "portal")
             .maybeSingle(),
         );
         if (!event) throw new HttpError(404, "NOT_FOUND");
@@ -308,6 +307,7 @@ export default async function handler(req: Request, context?: { ip?: string }) {
               await client
                 .from("public_events")
                 .select("*")
+                .neq("audience", "portal")
                 .order("starts_at", { ascending: false })
                 .limit(500),
             ) as any[]
@@ -359,9 +359,10 @@ export default async function handler(req: Request, context?: { ip?: string }) {
           ? { ...record, updated_at: new Date().toISOString() }
           : record;
       // Updating a published event is explicit; existing internal records are never migrated.
-      const q = record.id
+      let q = record.id
         ? client.from(table).update(fields).eq("id", record.id)
         : client.from(table).insert(fields);
+      if (record.id && input.kind === "event") q = q.neq("audience", "portal");
       return json(checked(await q.select("id").single()));
     }
     if (id === "tokens" && !child) {
@@ -447,6 +448,7 @@ export default async function handler(req: Request, context?: { ip?: string }) {
         .select("id,title,starts_at,ends_at")
         .eq("is_published", true)
         .eq("status", "scheduled");
+      q = q.neq("audience", "portal");
       if (actor.role !== "admin") {
         const rows =
           checked(
@@ -689,6 +691,8 @@ export default async function handler(req: Request, context?: { ip?: string }) {
     }
     if (child === "availability") {
       if (req.method !== "GET") throw new HttpError(405, "METHOD_NOT_ALLOWED");
+      const visible = checked(await client.from("public_events").select("id").eq("id", id).eq("is_published", true).in("audience", (await isMemberViewer(req)) ? ["public", "members"] : ["public"]).maybeSingle());
+      if (!visible) throw new HttpError(404, "EVENT_NOT_FOUND");
       const r = await client.rpc("public_event_availability", { p_event: id });
       if (r.error?.message.includes("EVENT_NOT_FOUND"))
         throw new HttpError(404, "EVENT_NOT_FOUND");
