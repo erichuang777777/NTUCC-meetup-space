@@ -48,6 +48,21 @@ test("Portal signature rejects expired request", () => {
   assert.throws(() => verifyPortalEnvelope(signedRequest(), body, publicPem, now + 31_000));
 });
 
+test("external Meetup login cannot access Portal-only API", async () => {
+  const oldKey = process.env.PORTAL_PUBLIC_KEY_PEM;
+  process.env.PORTAL_PUBLIC_KEY_PEM = publicPem;
+  try {
+    const response = await handler(new Request("https://meetup.test/api/v1/portal/events", {
+      headers: { Authorization: "Bearer external-member-token" },
+    }));
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "PORTAL_SIGNATURE_INVALID");
+  } finally {
+    if (oldKey === undefined) delete process.env.PORTAL_PUBLIC_KEY_PEM;
+    else process.env.PORTAL_PUBLIC_KEY_PEM = oldKey;
+  }
+});
+
 test("service assertion is confined to its cancellation route", async () => {
   const previous = {
     key: process.env.PORTAL_PUBLIC_KEY_PEM,
@@ -58,7 +73,14 @@ test("service assertion is confined to its cancellation route", async () => {
   process.env.PORTAL_PUBLIC_KEY_PEM = publicPem;
   process.env.SUPABASE_URL = "https://supabase.test";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-secret";
-  globalThis.fetch = async () => new Response("true", { headers: { "content-type": "application/json" } });
+  const calls: { url: string; body: string }[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    calls.push({ url, body: String(init?.body ?? "") });
+    return new Response(url.includes("cancel_portal_future_registrations_versioned") ? "1" : "true", {
+      headers: { "content-type": "application/json" },
+    });
+  };
   try {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const route = "/api/v1/portal/events";
@@ -74,6 +96,23 @@ test("service assertion is confined to its cancellation route", async () => {
     const response = await handler(req);
     assert.equal(response.status, 403);
     assert.equal((await response.json()).code, "SERVICE_PATH_REQUIRED");
+    const cancelPath = "/api/v1/portal/internal/cancel-user";
+    const target = "49d61fd3-9a67-4ac7-aafb-0dd78c6ad68f";
+    const cancelBody = JSON.stringify({ user_id: target, min_version: 2 });
+    const cancelNonce = "c".repeat(32);
+    const cancelMessage = ["POST", cancelPath, createHash("sha256").update(cancelBody).digest("hex"),
+      timestamp, cancelNonce, subject].join("\n");
+    const cancelled = await handler(new Request("https://meetup.test" + cancelPath, {
+      method: "POST", body: cancelBody, headers: {
+        "X-Portal-Path": cancelPath, "X-Portal-Timestamp": timestamp, "X-Portal-Nonce": cancelNonce,
+        "X-Portal-Subject": subject,
+        "X-Portal-Signature": sign(null, Buffer.from(cancelMessage), privateKey).toString("base64url"),
+      },
+    }));
+    assert.equal(cancelled.status, 200);
+    assert.deepEqual(await cancelled.json(), { cancelled: 1 });
+    const rpc = calls.find((call) => call.url.includes("cancel_portal_future_registrations_versioned"));
+    assert.deepEqual(JSON.parse(rpc!.body), { p_user: target, p_min_version: 2 });
   } finally {
     globalThis.fetch = oldFetch;
     if (previous.key === undefined) delete process.env.PORTAL_PUBLIC_KEY_PEM; else process.env.PORTAL_PUBLIC_KEY_PEM = previous.key;

@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import handler from "../netlify/functions/events-api.js";
 import { eventCalendar } from "../netlify/functions/shared/event-calendar.js";
 const E = "10000000-0000-4000-8000-000000000001",
+  P = "10000000-0000-4000-8000-000000000002",
   U = "20000000-0000-4000-8000-000000000001";
 test("iCalendar escapes text, folds UTF-8 and preserves identity and UTC", () => {
   const e = {
@@ -79,8 +80,11 @@ test("public event API is allowlisted; verified external users can act only for 
       return send(
         tokenExists ? { user_id: U, expires_at: "2099-01-01", id: E } : null,
       );
-    if (url.pathname === "/rest/v1/public_events")
+    if (url.pathname === "/rest/v1/public_events") {
+      if (url.searchParams.get("id") === `eq.${P}`)
+        return send(url.searchParams.has("audience") ? null : { id: P });
       return send(url.searchParams.has("id") ? (admin || url.searchParams.get("select") === "id" && url.searchParams.has("audience") ? { id: E } : null) : []);
+    }
     if (url.pathname === "/rest/v1/public_announcements") return send([]);
     if (url.pathname === "/rest/v1/event_registrations") {
       if (req.method === "HEAD") {
@@ -146,6 +150,8 @@ test("public event API is allowlisted; verified external users can act only for 
     );
   try {
     assert.equal((await req()).status, 200);
+    const publicList = calls.find((c) => c.path.startsWith("/rest/v1/public_events") && c.path.includes("order=starts_at"));
+    assert.equal(new URL(publicList!.path, "http://mock").searchParams.get("audience"), "in.(public)");
     for (const c of calls.filter((c) =>
       c.path.startsWith("/rest/v1/public_"),
     )) {
@@ -153,6 +159,10 @@ test("public event API is allowlisted; verified external users can act only for 
       assert.ok(!c.path.includes("select=*"));
     }
     assert.equal((await req("/" + E)).status, 404);
+    const publicDetail = calls.find((c) => c.path.startsWith("/rest/v1/public_events") && c.path.includes(`id=eq.${E}`));
+    assert.equal(new URL(publicDetail!.path, "http://mock").searchParams.get("audience"), "in.(public)");
+    assert.equal((await req("/" + P)).status, 404);
+    assert.equal((await req("/" + P + "/availability")).status, 404);
     assert.equal((await req("/" + E + "/calendar")).status, 404);
     assert.equal(
       (await req("/" + E + "/registration", "POST", "", {})).status,
@@ -250,6 +260,7 @@ test("public event API is allowlisted; verified external users can act only for 
       remaining: 29,
     });
     admin = true;
+    assert.equal((await req("/manage/" + P, "GET", "jwt")).status, 404);
     const csv = await req("/manage/" + E + "?export=registered", "GET", "jwt");
     assert.equal(csv.status, 200);
     assert.match(csv.headers.get("content-type")!, /text\/csv/);
