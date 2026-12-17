@@ -1,3 +1,4 @@
+-- Dates use the Taipei calendar day (the dashboard buckets in Asia/Taipei); server current_date is UTC and lags by up to 8 hours.
 \set ON_ERROR_STOP on
 begin;
 -- d1 admin, d11-d15 verified dept 研發科 (5), d21-d22 verified dept 小科 (2), d31 unverified (research dept), d41 verified plain member
@@ -53,46 +54,46 @@ insert into event_registrations(event_id,user_id,status,checked_in_at,guest_toke
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-0000000000d1',true);
 do $$begin
- begin perform dashboard_overview(current_date-30,current_date);raise exception 'overview while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
- begin perform dashboard_department_participation(current_date-30,current_date);raise exception 'dept while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
- begin perform dashboard_top_content(current_date-30,current_date);raise exception 'top while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
- begin perform dashboard_timeseries('threads',current_date-30,current_date,'week');raise exception 'ts while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
+ begin perform dashboard_overview((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);raise exception 'overview while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
+ begin perform dashboard_department_participation((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);raise exception 'dept while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
+ begin perform dashboard_top_content((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);raise exception 'top while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
+ begin perform dashboard_timeseries('threads',(now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,'week');raise exception 'ts while off';exception when raise_exception then if sqlerrm<>'FEATURE_DISABLED' then raise;end if;end;
 end$$;
 select set_feature_flag('admin_dashboard',true);
 
 -- non-admin (verified member) and unverified denied; anon cannot execute
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000041',true);
 do $$begin
- begin perform dashboard_overview(current_date-30,current_date);raise exception 'member allowed';exception when raise_exception then if sqlerrm<>'ADMIN_REQUIRED' then raise;end if;end;
- begin perform dashboard_top_content(current_date-30,current_date);raise exception 'member allowed';exception when raise_exception then if sqlerrm<>'ADMIN_REQUIRED' then raise;end if;end;
+ begin perform dashboard_overview((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);raise exception 'member allowed';exception when raise_exception then if sqlerrm<>'ADMIN_REQUIRED' then raise;end if;end;
+ begin perform dashboard_top_content((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);raise exception 'member allowed';exception when raise_exception then if sqlerrm<>'ADMIN_REQUIRED' then raise;end if;end;
 end$$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',true);
 do $$begin
- begin perform dashboard_department_participation(current_date-30,current_date);raise exception 'unverified allowed';exception when raise_exception then if sqlerrm<>'ADMIN_REQUIRED' then raise;end if;end;
+ begin perform dashboard_department_participation((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);raise exception 'unverified allowed';exception when raise_exception then if sqlerrm<>'ADMIN_REQUIRED' then raise;end if;end;
 end$$;
 reset role;set local role anon;
 do $$begin
- begin perform dashboard_overview(current_date-30,current_date);raise exception 'anon allowed';exception when insufficient_privilege then null;end;
+ begin perform dashboard_overview((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);raise exception 'anon allowed';exception when insufficient_privilege then null;end;
 end$$;
 reset role;set local role authenticated;
 do $$begin
- begin perform dash_guard(current_date-1,current_date);raise exception 'helper callable';exception when insufficient_privilege then null;end;
+ begin perform dash_guard((now() at time zone 'Asia/Taipei')::date-1,(now() at time zone 'Asia/Taipei')::date);raise exception 'helper callable';exception when insufficient_privilege then null;end;
 end$$;
 
 -- admin
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-0000000000d1',true);
 do $$begin
  -- range validation
- begin perform dashboard_overview(current_date,current_date-1);raise exception 'reversed';exception when raise_exception then if sqlerrm<>'INVALID_RANGE' then raise;end if;end;
- begin perform dashboard_overview(current_date-731,current_date);raise exception '>2y';exception when raise_exception then if sqlerrm<>'INVALID_RANGE' then raise;end if;end;
- begin perform dashboard_overview(null,current_date);raise exception 'null';exception when raise_exception then if sqlerrm<>'INVALID_RANGE' then raise;end if;end;
- perform dashboard_overview(current_date-730,current_date);
- begin perform dashboard_timeseries('bogus',current_date-30,current_date,'week');raise exception 'metric';exception when raise_exception then if sqlerrm<>'INVALID_METRIC' then raise;end if;end;
- begin perform dashboard_timeseries('threads',current_date-30,current_date,'day');raise exception 'bucket';exception when raise_exception then if sqlerrm<>'INVALID_BUCKET' then raise;end if;end;
+ begin perform dashboard_overview((now() at time zone 'Asia/Taipei')::date,(now() at time zone 'Asia/Taipei')::date-1);raise exception 'reversed';exception when raise_exception then if sqlerrm<>'INVALID_RANGE' then raise;end if;end;
+ begin perform dashboard_overview((now() at time zone 'Asia/Taipei')::date-731,(now() at time zone 'Asia/Taipei')::date);raise exception '>2y';exception when raise_exception then if sqlerrm<>'INVALID_RANGE' then raise;end if;end;
+ begin perform dashboard_overview(null,(now() at time zone 'Asia/Taipei')::date);raise exception 'null';exception when raise_exception then if sqlerrm<>'INVALID_RANGE' then raise;end if;end;
+ perform dashboard_overview((now() at time zone 'Asia/Taipei')::date-730,(now() at time zone 'Asia/Taipei')::date);
+ begin perform dashboard_timeseries('bogus',(now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,'week');raise exception 'metric';exception when raise_exception then if sqlerrm<>'INVALID_METRIC' then raise;end if;end;
+ begin perform dashboard_timeseries('threads',(now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,'day');raise exception 'bucket';exception when raise_exception then if sqlerrm<>'INVALID_BUCKET' then raise;end if;end;
 end$$;
 
 do $$declare o jsonb;d jsonb;t jsonb;ts jsonb;x jsonb;begin
- o:=dashboard_overview(current_date-30,current_date);
+ o:=dashboard_overview((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);
  if (o->>'verified_members')::int<>9 then raise exception 'verified members %',o;end if;
  if (o->>'new_members')::int<>9 then raise exception 'new members %',o;end if;
  if (o->>'events_held')::int<>1 then raise exception 'events held %',o;end if;
@@ -107,7 +108,7 @@ do $$declare o jsonb;d jsonb;t jsonb;ts jsonb;x jsonb;begin
   or o->'reports'<>'null'::jsonb or o->'talk_proposals'<>'null'::jsonb or o->'hosted_event_requests'<>'null'::jsonb then raise exception 'flag-off metrics not null %',o;end if;
 
  -- department suppression: 研發科(5) shown; 小科(2) and 管理(2) merged
- d:=dashboard_department_participation(current_date-30,current_date);
+ d:=dashboard_department_participation((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);
  if jsonb_array_length(d)<>2 then raise exception 'dept rows %',d;end if;
  if d->0->>'department'<>'研發科' or (d->0->>'members')::int<>5 or (d->0->>'registrations')::int<>2 or (d->0->>'checkins')::int<>1
   or (d->0->>'spaces')::int<>1 or (d->0->>'threads')::int<>1 then raise exception 'dept A %',d;end if;
@@ -115,24 +116,24 @@ do $$declare o jsonb;d jsonb;t jsonb;ts jsonb;x jsonb;begin
  if d::text like '%小科%' or d::text like '%管理%' then raise exception 'small dept name leaked %',d;end if;
 
  -- top content: hidden/private excluded
- t:=dashboard_top_content(current_date-30,current_date,10);
+ t:=dashboard_top_content((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,10);
  if jsonb_array_length(t->'spaces')<>1 or t->'spaces'->0->>'title'<>'公開展示' or (t->'spaces'->0->>'votes')::int<>1 or (t->'spaces'->0->>'vibes')::int<>1 then raise exception 'top spaces %',t;end if;
  if jsonb_array_length(t->'pain_points')<>1 or t->'pain_points'->0->>'title'<>'熱門痛點' or (t->'pain_points'->0->>'votes')::int<>2 then raise exception 'top pain %',t;end if;
  if jsonb_array_length(t->'threads')<>1 or t->'threads'->0->>'title'<>'熱門討論' or (t->'threads'->0->>'replies')::int<>2 then raise exception 'top threads %',t;end if;
  if t::text like '%隱藏%' or t::text like '%私人%' or t::text like '%被隱藏%' then raise exception 'hidden/private leaked %',t;end if;
- if jsonb_array_length((dashboard_top_content(current_date-30,current_date,0))->'spaces')>1 then raise exception 'limit clamp';end if;
+ if jsonb_array_length((dashboard_top_content((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,0))->'spaces')>1 then raise exception 'limit clamp';end if;
 
  -- timeseries: totals match overview
- ts:=dashboard_timeseries('registrations',current_date-30,current_date,'week');
+ ts:=dashboard_timeseries('registrations',(now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,'week');
  if (select sum((p->>'value')::int) from jsonb_array_elements(ts->'points') p)<>4 then raise exception 'ts reg %',ts;end if;
- ts:=dashboard_timeseries('checkins',current_date-30,current_date,'month');
+ ts:=dashboard_timeseries('checkins',(now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,'month');
  if (select sum((p->>'value')::int) from jsonb_array_elements(ts->'points') p)<>2 then raise exception 'ts checkins %',ts;end if;
- ts:=dashboard_timeseries('threads',current_date-30,current_date,'week');
+ ts:=dashboard_timeseries('threads',(now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,'week');
  if (select sum((p->>'value')::int) from jsonb_array_elements(ts->'points') p)<>1 then raise exception 'ts threads %',ts;end if;
- ts:=dashboard_timeseries('members',current_date-30,current_date,'week');
+ ts:=dashboard_timeseries('members',(now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date,'week');
  if (select sum((p->>'value')::int) from jsonb_array_elements(ts->'points') p)<>9 then raise exception 'ts members %',ts;end if;
  -- range excluding today yields zeros
- o:=dashboard_overview(current_date-400,current_date-300);
+ o:=dashboard_overview((now() at time zone 'Asia/Taipei')::date-400,(now() at time zone 'Asia/Taipei')::date-300);
  if (o->>'new_members')::int<>0 or (o->>'threads')::int<>0 or o->'checkin_rate'<>'null'::jsonb then raise exception 'old range %',o;end if;
 end$$;
 
@@ -145,7 +146,7 @@ select set_feature_flag('talk_proposals',true);
 select set_feature_flag('member_hosted_events',true);
 select set_feature_flag('event_waitlist',true);
 do $$declare o jsonb;begin
- o:=dashboard_overview(current_date-30,current_date);
+ o:=dashboard_overview((now() at time zone 'Asia/Taipei')::date-30,(now() at time zone 'Asia/Taipei')::date);
  if (o->'polls'->>'created')::int<>0 or (o->'reports'->>'opened')::int<>0 or (o->>'waitlisted')::int<>0 or o->'talk_proposals'<>'{}'::jsonb
   or o->'hosted_event_requests'<>'{}'::jsonb or (o->'notifications'->>'sent')::int is null or o->'feedback'->'average_rating'<>'null'::jsonb then raise exception 'flag-on metrics %',o;end if;
 end$$;

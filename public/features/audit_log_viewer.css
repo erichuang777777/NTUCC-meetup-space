@@ -1,0 +1,29 @@
+.audit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  margin: 12px 0;
+}
+.audit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.audit-chips button[aria-pressed="true"] {
+  background: var(--accent, #2563eb);
+  color: #fff;
+}
+.audit-table {
+  overflow-x: auto;
+}
+.audit-table table {
+  width: 100%;
+  font-size: 0.8125rem;
+}
+.audit-actors {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+}

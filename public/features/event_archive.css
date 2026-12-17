@@ -32,3 +32,40 @@
   flex-wrap: wrap;
   align-items: center;
 }
+.ea-picker {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.ea-selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ea-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 999px;
+}
+.ea-chip button {
+  padding: 0 4px;
+  min-height: 0;
+}
+.ea-unavailable {
+  border-style: dashed;
+  opacity: 0.75;
+}
+.ea-options {
+  max-height: 220px;
+  overflow: auto;
+  display: grid;
+  gap: 4px;
+}
+.ea-option {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
