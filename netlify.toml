@@ -7,6 +7,10 @@ node_bundler = "esbuild"
 [functions.chat]
 timeout = 60
 [[redirects]]
+from = "/api/v1/portal/*"
+to = "/.netlify/functions/portal-bridge-api/:splat"
+status = 200
+[[redirects]]
 from = "/api/v1/event-photos/*"
 to = "/.netlify/functions/event-photos-api/:splat"
 status = 200

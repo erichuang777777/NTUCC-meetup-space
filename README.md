@@ -174,4 +174,8 @@ Netlify 的 `APP_ORIGIN` 請設為正式網站 origin，例如 `https://YOUR_SIT
 
 首頁公開活動可直接分享活動連結，不需 Google 登入或院內通關。報名者選擇餐盒需求，保存私人管理連結即可在截止前修改資料或取消；不會因此取得院內分享或討論權限。公開頁只顯示已報名與剩餘人數。管理員在公開活動的「報名管理」查看訪客／登入報名、報到、餐盒統計及 CSV 匯出。
 
-部署前執行 [029_registration_completion.sql](supabase/migrations/029_registration_completion.sql)，前提為已完成遠端 main 現有 migrations。020–021、023–028 為計劃預留編號，尚無檔案者不需執行。本次無新增環境變數。詳細 API、私人連結與重複報名處理見 [PUBLIC_EVENTS.md](PUBLIC_EVENTS.md#complete-public-registration-029)。這些統計合併同一公開活動的訪客與登入報名，不會自動合併舊版院內場次報名。
+部署前執行 [029_registration_completion.sql](supabase/migrations/029_registration_completion.sql)，前提為已完成遠端 main 現有 migrations。若既有環境尚未套用 020–028，須先依序套用目前存在的遷移檔案；已套用的遷移勿重跑。本次無新增環境變數。詳細 API、私人連結與重複報名處理見 [PUBLIC_EVENTS.md](PUBLIC_EVENTS.md#complete-public-registration-029)。這些統計合併同一公開活動的訪客與登入報名，不會自動合併舊版院內場次報名。
+
+## Portal 院內活動銜接
+
+部署 Portal 橋接 API 前，依序套用 `030_portal_bridge_nonce.sql`、`031_portal_events.sql`、`032_global_search_portal_boundary.sql`、`033_portal_identity_fence.sql`。032 會把 Portal 專屬活動排除於既有 Meetup 會員搜尋、管理清單及活動回顧；既有公開活動與會員活動維持原本的可見範圍。033 會在同一員工的報名與停權取消之間建立資料庫序列，拒絕停權前簽發的遲到報名。Netlify Functions 須設定 Portal 專用簽章公鑰，服務角色金鑰仍只留在 Functions。

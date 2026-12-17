@@ -17,6 +17,10 @@ insert into public_events(title,starts_at,ends_at,registration_closes_at,capacit
 ('Zebra open event',now()+interval '2 day',now()+interval '3 day',now()+interval '1 day',10,true,'public'),
 ('Zebra members event',now()+interval '2 day',now()+interval '3 day',now()+interval '1 day',10,true,'members'),
 ('Zebra draft event',now()+interval '2 day',now()+interval '3 day',now()+interval '1 day',10,false,'public');
+insert into public_events(id,title,starts_at,ends_at,registration_opens_at,registration_closes_at,capacity,is_published,audience)
+ values('c5000000-0000-4000-8000-000000000001','Zebra portal event',now()+interval '2 day',now()+interval '3 day',now(),now()+interval '1 day',10,true,'portal');
+insert into event_archives(event_id,summary,published)
+ select id,'Zebra portal archive',true from public_events where title='Zebra portal event';
 insert into spaces(id,owner_id,title,summary,visibility) values
 ('c1000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-0000000c0002','Zebra public space','sum','public'),
 ('c1000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-0000000c0002','Zebra private space','sum','private'),
@@ -83,7 +87,7 @@ do $$declare r record;begin
  if r.p<>2 then raise exception 'pain %',r.p;end if;
  if r.tk<>0 then raise exception 'talk source with flag off';end if;
  if r.m<>0 then raise exception 'directory source with flag off';end if;
- if exists(select 1 from global_search('zebra',null,50) where title in('Zebra draft ann','Zebra draft event','Zebra private space','Zebra private thread','Zebra flagged thread')) then raise exception 'leak';end if;
+ if exists(select 1 from global_search('zebra',null,50) where title in('Zebra draft ann','Zebra draft event','Zebra portal event','Zebra private space','Zebra private thread','Zebra flagged thread')) then raise exception 'leak';end if;
  if exists(select 1 from global_search('zebra',null,50) where snippet like '%hiddenflag%' or snippet like '%privatespace%') then raise exception 'reply leak';end if;
 end$$;
 reset role;
@@ -131,6 +135,33 @@ end$$;
 do $$begin
  if (select count(*) from global_search('zebra',null,3,0))<>3 then raise exception 'limit';end if;
  if (select count(*) from global_search('zebra',null,3,3) a where a.id in(select id from global_search('zebra',null,3,0)))<>0 then raise exception 'offset';end if;
+end$$;
+reset role;
+update feature_flags set enabled=true where key in('event_series','event_archive');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-0000000c0001',true);
+do $$begin
+ if event_series_admin_events()::text like '%Zebra portal event%' then raise exception 'series admin leak';end if;
+ if event_archive_admin_list()::text like '%Zebra portal event%' then raise exception 'archive admin leak';end if;
+ if list_event_archives()::text like '%Zebra portal event%' then raise exception 'archive list leak';end if;
+ begin
+  perform event_archive_page('c5000000-0000-4000-8000-000000000001');
+  raise exception 'archive page leak';
+ exception when raise_exception then
+  if sqlerrm<>'ARCHIVE_NOT_FOUND' then raise;end if;
+ end;
+ begin
+  perform generate_event_archive_draft('c5000000-0000-4000-8000-000000000001');
+  raise exception 'archive draft leak';
+ exception when raise_exception then
+  if sqlerrm<>'EVENT_NOT_FOUND' then raise;end if;
+ end;
+ begin
+  perform save_event_archive('c5000000-0000-4000-8000-000000000001','test','[]','[]','{}',false);
+  raise exception 'archive write leak';
+ exception when raise_exception then
+  if sqlerrm<>'EVENT_NOT_FOUND' then raise;end if;
+ end;
 end$$;
 reset role;
 rollback;

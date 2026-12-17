@@ -26,7 +26,7 @@ language sql stable security definer set search_path=public as $$
   select p_type ty,x.title,x.body,x.lk from (
    select sp.title,sp.summary body,'#project/'||sp.id lk from spaces sp where p_type='space' and sp.id=p_id and sp.visibility='public' and content_visible_to('space',sp.id,p_viewer)
    union all
-   select e.title,e.description,'#event/'||e.id from public_events e where p_type='event' and e.id=p_id and e.is_published
+   select e.title,e.description,'#event/'||e.id from public_events e where p_type='event' and e.id=p_id and e.is_published and e.audience in ('public','members')
    union all
    select t.title,t.body,'#project/'||t.space_id||'/thread/'||t.id from discussion_threads t where p_type='thread' and t.id=p_id and not t.is_hidden and content_visible_to('thread',t.id,p_viewer)
    union all

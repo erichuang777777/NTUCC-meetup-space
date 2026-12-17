@@ -31,4 +31,4 @@
 ## 其他
 
 - UI：來源 chips（含筆數）、日期範圍、姓名搜尋操作者、分頁表格、CSV 匯出（UTF-8 BOM，`= + - @` 開頭加 `'`）。
-- 關閉 flag 不刪資料。部署：執行 033 migration，於管理後台開啟 `audit_log_viewer`。
+- 關閉 flag 不刪資料。部署：執行 037 migration，於管理後台開啟 `audit_log_viewer`。

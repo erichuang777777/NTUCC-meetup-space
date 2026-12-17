@@ -10,7 +10,7 @@
 - 已核准且狀態為 registered 的活動為 `CONFIRMED`；候補（waitlisted）為 `TENTATIVE` 並加「（候補中）」。取消的報名或活動，在活動開始後 30 天內以 `STATUS:CANCELLED` 輸出（SEQUENCE 加 1）。未發布活動不輸出。
 - 關閉 flag 不刪資料：舊連結回 404 `FEATURE_DISABLED`，重新開啟後恢復可用。
 
-## 資料庫（`031_calendar_feed.sql`）
+## 資料庫（`035_calendar_feed.sql`）
 
 | 物件                                                   | 說明                                                                                                        |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
@@ -32,5 +32,5 @@
 
 ## 部署
 
-1. 執行 migration `031_calendar_feed.sql`（同時新增 `calendar_feed` flag，預設關閉）。
+1. 執行 migration `035_calendar_feed.sql`（同時新增 `calendar_feed` flag，預設關閉）。
 2. 部署 functions 與前端；管理後台開啟 `calendar_feed`。

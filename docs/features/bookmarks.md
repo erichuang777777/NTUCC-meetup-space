@@ -1,6 +1,6 @@
 # F16 bookmarks — 收藏與「我的收藏」
 
-Flag: `bookmarks` (inserted by migration 030, default off). Migration: `supabase/migrations/030_bookmarks.sql`. Tests: `tests/bookmarks.sql`.
+Flag: `bookmarks` (inserted by migration 034, default off). Migration: `supabase/migrations/034_bookmarks.sql`. Tests: `tests/bookmarks.sql`.
 
 ## What
 Verified members bookmark spaces (展示), published events, threads, pain points and accepted talks. Bookmarks are private; no counts are exposed or used for ranking.
@@ -15,4 +15,4 @@ Verified members bookmark spaces (展示), published events, threads, pain point
 `public/features/bookmarks.ts`: nav 我的收藏 (type filter, pagination), `bookmarkButton(type,id,ctx)` and `bookmarkAttrs(type,id)` (splice into an opening tag; a MutationObserver injects the ☆/★ button, empty string while the flag is off). Hooked into: project cards and project header (app.ts), pain-point items (app.ts), thread opening (forum.ts), public event detail (public-events.ts). Talks (徵稿頁) are not hooked yet: add `${bookmarkAttrs("talk", t.id)}` to the accepted-talk card in `talk_proposals.ts`.
 
 ## Deploy
-Apply migration 030, then enable `bookmarks` in the admin feature panel.
+Apply migration 034, then enable `bookmarks` in the admin feature panel.

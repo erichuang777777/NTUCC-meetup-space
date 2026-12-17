@@ -27,7 +27,7 @@
 
 ## 與 F5 內容審核的整合
 
-032 擴充 `content_reports` / `content_moderation` 的 `target_type` 加入 `help_request`、`help_response`，並以 `create or replace` 重新定義 `content_chain`、`content_visible_to`、`content_preview`，同時就地改寫 `report_content` / `moderate_content` 的允許型別清單（原本寫死 5 種）。其他型別行為不變。UI 以既有 `reportAttrs` 加上「檢舉」按鈕。
+036 擴充 `content_reports` / `content_moderation` 的 `target_type` 加入 `help_request`、`help_response`，並以 `create or replace` 重新定義 `content_chain`、`content_visible_to`、`content_preview`，同時就地改寫 `report_content` / `moderate_content` 的允許型別清單（原本寫死 5 種）。其他型別行為不變。UI 以既有 `reportAttrs` 加上「檢舉」按鈕。
 
 ## RPC
 
@@ -61,4 +61,4 @@
 
 ## 部署
 
-1. 執行 `032_help_requests.sql`（在 029 之後）。2. 部署 Netlify。3. 管理後台開啟 `help_requests`（建議同時開啟 `notifications`、`member_directory`、`content_reports`）。
+1. 執行 `036_help_requests.sql`（在 029–033 之後）。2. 部署 Netlify。3. 管理後台開啟 `help_requests`（建議同時開啟 `notifications`、`member_directory`、`content_reports`）。

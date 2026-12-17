@@ -8,6 +8,7 @@ begin;
 -- 2) new source 'archive': published event archives (024), flag event_archive, members only, same visibility as event_archive_page.
 create index if not exists gs_event_archives_summary_trgm on public.event_archives using gin(summary extensions.gin_trgm_ops);
 
+-- NOTE: this replaces 032_global_search_portal_boundary's definition; any later redefinition must keep the Portal audience boundary.
 create or replace function public.global_search(p_query text,p_types text[] default null,p_limit int default 20,p_offset int default 0)
 returns table(type text,id uuid,title text,snippet text,link text,created_at timestamptz,score double precision)
 language plpgsql stable security definer set search_path=public,extensions as $$
@@ -31,9 +32,9 @@ begin
   (select 2,'announcement',a.id,a.title,a.content,'#events',a.created_at,a.title,a.content,null,null from public_announcements a
    where a.is_published and (p_types is null or 'announcement'=any(p_types)))
   union all
-  -- events: published only; verified members may see both audiences (members-only is closed to anonymous callers, who cannot reach this RPC)
+  -- events: published only; verified members may see public and members audiences. Portal-only events stay out (032 boundary, kept here because this definition replaces 032's).
   (select 3,'event',e.id,e.title,btrim(e.description||' '||e.location),'#event/'||e.id,e.starts_at,e.title,e.description,e.location,null from public_events e
-   where e.is_published and (p_types is null or 'event'=any(p_types)))
+   where e.is_published and e.audience in ('public','members') and (p_types is null or 'event'=any(p_types)))
   union all
   -- spaces: public visibility only, not moderation-hidden for the caller (018)
   (select 4,'space',s.id,s.title,s.summary,'#project/'||s.id,s.created_at,s.title,s.summary,null,null from spaces s
@@ -61,7 +62,7 @@ begin
   union all
   -- published event archives (024): archive published + event published (event_archive_page rule), members only (caller is verified); flag event_archive
   (select 10,'archive',e.id,e.title||'「活動回顧」',a.summary,'#event_archive',coalesce(a.published_at,e.starts_at),e.title,a.summary,null,null from event_archives a join public_events e on e.id=a.event_id
-   where ar and a.published and e.is_published and (p_types is null or 'archive'=any(p_types)))
+   where ar and a.published and e.is_published and e.audience<>'portal' and (p_types is null or 'archive'=any(p_types)))
  ),
  ex as(select x.* from (select v.*,row_number() over(partition by v.sk order by v.created_at desc) rn from v
    where v.f1 ilike pat or v.f2 ilike pat or v.f3 ilike pat or v.f4 ilike pat) x where x.rn<=200),
@@ -81,7 +82,7 @@ create or replace function public.event_archive_space_options(p_event uuid,p_que
 declare q text:=nullif(btrim(coalesce(p_query,'')),'');pat text;begin
  if not is_feature_enabled('event_archive') then raise exception 'FEATURE_DISABLED';end if;
  if not is_admin() then raise exception 'ADMIN_REQUIRED';end if;
- if not exists(select 1 from public_events where id=p_event) then raise exception 'EVENT_NOT_FOUND';end if;
+ if not exists(select 1 from public_events where id=p_event and audience<>'portal') then raise exception 'EVENT_NOT_FOUND';end if;
  p_limit:=least(greatest(coalesce(p_limit,20),1),50);
  pat:='%'||replace(replace(replace(coalesce(q,''),'\','\\'),'%','\%'),'_','\_')||'%';
  return coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'title',x.title,'category_tag',x.category_tag,'owner_name',x.owner_name,'speaker_match',x.sp) order by x.sp desc,x.created_at desc,x.id) from (

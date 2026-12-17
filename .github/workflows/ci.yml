@@ -88,7 +88,6 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/024_event_archive.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/event_archive.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/025_global_search.sql
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/global_search.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/026_admin_dashboard.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/admin_dashboard.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/027_participation_history.sql
@@ -98,16 +97,22 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/email_notifications.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/029_registration_completion.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/registration-completion.sql
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/030_bookmarks.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/030_portal_bridge_nonce.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/031_portal_events.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/032_global_search_portal_boundary.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/033_portal_identity_fence.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/global_search.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/034_bookmarks.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/bookmarks.sql
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/031_calendar_feed.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/035_calendar_feed.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/calendar_feed.sql
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/032_help_requests.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/036_help_requests.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/help_requests.sql
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/033_audit_log_viewer.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/037_audit_log_viewer.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/audit_log_viewer.sql
           PGHOST=localhost PGUSER=postgres PGDATABASE=postgres bash tests/registration-completion-concurrency.sh
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/034_search_archive_polish.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/038_search_archive_polish.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/search_archive_polish.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/portal_boundary_wave_d.sql
           PGHOST=localhost PGUSER=postgres PGDATABASE=postgres node --import tsx tests/event-http-e2e.ts
       - run: npm audit --audit-level=high
