@@ -26,7 +26,7 @@ npm run dev
 
 ## Supabase 設定
 
-1. 建立 Supabase 專案，在 SQL Editor 依序執行 [001 migration](supabase/migrations/001_init_schema.sql) 與 [002 migration](supabase/migrations/002_members_only.sql)。新專案需啟用 Vault（標準 Supabase 專案已提供）、pgcrypto、Realtime。不要在既有正式資料庫重複執行初始 migration。
+1. 建立 Supabase 專案，在 SQL Editor 依檔名編號由小到大執行 [`supabase/migrations/`](supabase/migrations) 內全部遷移檔，目前為 `001_init_schema.sql` 至 `038_search_archive_polish.sql` 共 38 個，不可跳號或調換順序。既有專案只補上尚未套用的編號。下方各段提到「需執行某個 migration」是當時的升級說明，新專案以本步驟為準。新專案需啟用 Vault（標準 Supabase 專案已提供）、pgcrypto、Realtime。不要在既有正式資料庫重複執行初始 migration。
 2. 在 Supabase Dashboard 的 Vault 建立 secret：名稱 `ntucc_passcode`，值為院方自行設定的通關密語。勿把密語放入前端或 Git。
 3. 啟用 Google OAuth，設定 Google OAuth client、Supabase callback URI、Site URL，以及 Netlify 網站／本機 Redirect URLs。
 4. 先用 Google 登入建立 profile，再由維運者在 SQL Editor 指定管理員：
@@ -43,16 +43,20 @@ where email = 'YOUR_ADMIN_EMAIL';
 
 連結此 GitHub 儲存庫，保留既有的 `netlify.toml`。儲存庫是否設為 Private 由擁有者於 GitHub 設定；本實作未變更 repository visibility。
 
-| 環境變數                    | 用途                                                            |
-| --------------------------- | --------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`         | 前端 Supabase URL                                               |
-| `VITE_SUPABASE_ANON_KEY`    | 前端公開 anon/publishable key；不是 service role key            |
-| `SUPABASE_URL`              | Functions 使用的 Supabase URL                                   |
-| `SUPABASE_SERVICE_ROLE_KEY` | 僅 Functions 可讀的機密金鑰                                     |
-| `APP_ORIGIN`                | 正式網站 origin，無尾斜線，例如 `https://YOUR_SITE.netlify.app` |
-| `CLOUD_LLM_BASE_URL`        | HTTPS OpenAI 相容 `/v1` base URL                                |
-| `CLOUD_LLM_API_KEY`         | 僅 Functions 可讀                                               |
-| `CLOUD_LLM_MODEL`           | 模型名稱，預設 `gpt-4.1-mini`                                   |
+| 環境變數                    | 用途                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`         | 前端 Supabase URL                                                                              |
+| `VITE_SUPABASE_ANON_KEY`    | 前端公開 anon/publishable key；不是 service role key                                           |
+| `SUPABASE_URL`              | Functions 使用的 Supabase URL                                                                  |
+| `SUPABASE_SERVICE_ROLE_KEY` | 僅 Functions 可讀的機密金鑰                                                                    |
+| `APP_ORIGIN`                | 正式網站 origin，無尾斜線，例如 `https://YOUR_SITE.netlify.app`                                |
+| `CLOUD_LLM_BASE_URL`        | HTTPS OpenAI 相容 `/v1` base URL                                                               |
+| `CLOUD_LLM_API_KEY`         | 僅 Functions 可讀                                                                              |
+| `CLOUD_LLM_MODEL`           | 模型名稱，預設 `gpt-4.1-mini`                                                                  |
+| `PORTAL_PUBLIC_KEY_PEM`     | Portal 橋接 API 驗章用的 Ed25519 公鑰（完整 PEM）；不接 Portal 可留空，橋接 API 會拒絕所有請求 |
+| `EMAIL_PROVIDER_URL`        | 通知信的 HTTP 寄信服務端點；留空時信件保留在佇列不寄出                                         |
+| `EMAIL_API_KEY`             | 寄信服務金鑰，僅 Functions 可讀                                                                |
+| `EMAIL_FROM`                | 通知信寄件者                                                                                   |
 
 `VITE_*` 在建置時注入；更新後需要重新部署。不要把 service key 或 LLM key 加上 `VITE_` 前綴。正式站台名稱必須在 Netlify 確認可用，程式不假設固定 hostname。
 
@@ -153,7 +157,6 @@ Sites／本機示例中的論壇新增與回覆僅保留在當次頁面預覽的
 
 頁面改為白底與清單，移除重複標語、卡片外框及多餘按鈕。探索頁以圖片與標題為主，篩選使用單一選單；專案頁直接呈現討論，介紹與 Q&A 以摺疊區塊展開。投影、聯絡與管理功能收在「⋯」選單；個人資料及 Agent 設定也預設收合。這次只調整介面，不需新增 SQL 或環境變數。
 
-
 ## 網頁成員管理與 Google 帳號邀請
 
 既有專案在部署此次更新前，請在 Supabase SQL Editor **執行一次** [005_member_management.sql](supabase/migrations/005_member_management.sql)（須已完成 001–004）。新專案依序執行全部 migrations。此後不必逐人進 Supabase 設定權限。
@@ -169,7 +172,6 @@ Sites／本機示例中的論壇新增與回覆僅保留在當次頁面預覽的
 
 Netlify 的 `APP_ORIGIN` 請設為正式網站 origin，例如 `https://YOUR_SITE.netlify.app`，讓邀請連結指向正確網站。邀請明文只在建立時顯示，資料庫僅存 SHA-256；請把連結視為秘密，勿貼到公開討論區。成員角色異動、邀請建立／撤銷／接受均會留下稽核紀錄。管理 API 僅接受互動式管理員登入，不接受個人 Agent Token。
 
-
 ## 公開活動免登入報名補完（029）
 
 首頁公開活動可直接分享活動連結，不需 Google 登入或院內通關。報名者選擇餐盒需求，保存私人管理連結即可在截止前修改資料或取消；不會因此取得院內分享或討論權限。公開頁只顯示已報名與剩餘人數。管理員在公開活動的「報名管理」查看訪客／登入報名、報到、餐盒統計及 CSV 匯出。
@@ -178,4 +180,6 @@ Netlify 的 `APP_ORIGIN` 請設為正式網站 origin，例如 `https://YOUR_SIT
 
 ## Portal 院內活動銜接
 
-部署 Portal 橋接 API 前，依序套用 `030_portal_bridge_nonce.sql`、`031_portal_events.sql`、`032_global_search_portal_boundary.sql`、`033_portal_identity_fence.sql`。032 會把 Portal 專屬活動排除於既有 Meetup 會員搜尋、管理清單及活動回顧；既有公開活動與會員活動維持原本的可見範圍。033 會在同一員工的報名與停權取消之間建立資料庫序列，拒絕停權前簽發的遲到報名。Netlify Functions 須設定 Portal 專用簽章公鑰，服務角色金鑰仍只留在 Functions。
+部署 Portal 橋接 API 前，依序套用 `030_portal_bridge_nonce.sql`、`031_portal_events.sql`、`032_global_search_portal_boundary.sql`、`033_portal_identity_fence.sql`。032 會把 Portal 專屬活動排除於既有 Meetup 會員搜尋、管理清單及活動回顧；既有公開活動與會員活動維持原本的可見範圍。033 會在同一員工的報名與停權取消之間建立資料庫序列，拒絕停權前簽發的遲到報名。Netlify Functions 須以 `PORTAL_PUBLIC_KEY_PEM` 設定 Portal 專用簽章公鑰，服務角色金鑰仍只留在 Functions。
+
+034 至 038（收藏、行事曆訂閱、求助配對、稽核紀錄檢視、搜尋與回顧補強）須在 033 之後依序套用。034 與 038 沿用 032 的邊界，Portal 專屬活動不會出現在會員的收藏、搜尋或活動回顧。
